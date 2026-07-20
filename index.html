@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pronoun Kingdom Adventure - Grade 2</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background-color: #111;
+            color: #fff;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Outer Frame with Sidebars */
+        #game-layout {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        /* Sidebars */
+        .sidebar {
+            width: 170px;
+            height: 650px;
+            background-color: rgba(0, 0, 0, 0.9);
+            border: 5px solid #f1c40f;
+            border-radius: 12px;
+            padding: 15px 10px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 0 15px rgba(241, 196, 15, 0.3);
+        }
+
+        .sidebar h2 {
+            font-size: 20px;
+            color: #f1c40f;
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #fff;
+            padding-bottom: 5px;
+            width: 100%;
+        }
+
+        .sidebar ul {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+            width: 100%;
+            text-align: center;
+        }
+
+        .sidebar li {
+            font-size: 22px;
+            font-weight: bold;
+            padding: 10px 0;
+            color: #fff;
+            border-bottom: 1px dashed #444;
+        }
+
+        .sidebar li:last-child {
+            border-bottom: none;
+        }
+
+        #game-container {
+            background-color: #000;
+            border: 8px solid #f0f0f0;
+            border-radius: 12px;
+            width: 780px;
+            height: 650px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(255,255,255,0.2);
+        }
+
+        /* Screen States */
+        .screen { display: none; }
+        .screen.active { display: flex; flex-direction: column; height: 100%; }
+
+        /* HUD */
+        #hud {
+            position: absolute;
+            top: 12px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 25px;
+            box-sizing: border-box;
+            z-index: 100;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px #000;
+        }
+
+        #hearts { color: #e74c3c; letter-spacing: 4px; }
+        #lives { color: #f1c40f; }
+
+        /* Stage Backgrounds */
+        .game-bg {
+            position: absolute;
+            width: 100%; height: 100%;
+            background: linear-gradient(180deg, #5c94fc 0%, #5c94fc 70%, #00a800 70%, #008800 100%);
+            z-index: 1;
+        }
+
+        #level-screen-2 .game-bg { 
+            background: linear-gradient(180deg, #4b0082 0%, #2e004f 70%, #444 70%, #222 100%); 
+        }
+        #level-screen-3 .game-bg { 
+            background: linear-gradient(180deg, #8b0000 0%, #4a0000 70%, #ff4500 70%, #8b0000 100%); 
+        }
+
+        /* Interactive Layer */
+        .foreground {
+            position: relative;
+            z-index: 2;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            padding-top: 45px;
+        }
+
+        /* Visual Display Frame */
+        .question-img-frame {
+            width: 260px;
+            height: 120px;
+            border: 4px solid #fff;
+            border-radius: 12px;
+            background: #202040;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.7);
+        }
+
+        .pixel-emoji {
+            font-size: 75px;
+            line-height: 1;
+        }
+
+        /* Question Box */
+        .q-box-container {
+            background-color: rgba(0, 0, 0, 0.88);
+            padding: 12px 18px;
+            border: 4px solid #fff;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 22px;
+            font-weight: bold;
+            line-height: 1.4;
+            width: 92%;
+            box-sizing: border-box;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.8);
+        }
+
+        .q-box-container u { text-decoration: underline; color: #00ffff; }
+
+        /* Options Grid & High-Contrast Buttons */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            width: 92%;
+        }
+
+        .option-btn {
+            background-color: #f1c40f;
+            color: #000;
+            border: 3px solid #fff;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #b7950b;
+            transition: transform 0.1s, background 0.2s;
+        }
+
+        .option-btn:hover { background-color: #f39c12; transform: scale(1.02); }
+        .option-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b7950b; }
+
+        /* Boss Battle Level 3 Specifics */
+        #boss-battle-container {
+            display: none;
+            width: 92%;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            margin-bottom: 8px;
+        }
+
+        #boss-ui {
+            background-color: rgba(139, 0, 0, 0.9);
+            border: 3px solid #FF4500;
+            border-radius: 8px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 12px;
+            box-sizing: border-box;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        #boss-name { color: #FF4500; }
+        #boss-hp-bar { color: #FFD700; letter-spacing: 2px; }
+
+        /* Modal Screens & Overlay */
+        #explanation-modal, #level-up-modal {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.88);
+            z-index: 200;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #explanation-box, #level-up-box {
+            background-color: #111;
+            border: 4px solid #e74c3c;
+            border-radius: 12px;
+            padding: 25px;
+            max-width: 550px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(231, 76, 60, 0.6);
+        }
+
+        #level-up-box {
+            border-color: #f1c40f;
+            box-shadow: 0 0 25px rgba(241, 196, 15, 0.8);
+        }
+
+        #explanation-title {
+            color: #e74c3c;
+            font-size: 28px;
+            margin-top: 0;
+            margin-bottom: 15px;
+        }
+
+        #explanation-text, #level-up-text {
+            font-size: 20px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+
+        /* Menus */
+        #start-screen, #gameover-screen, #win-screen {
+            background-color: #000;
+            color: #fff;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .menu-title {
+            font-size: 42px;
+            font-weight: bold;
+            margin-top: 5px;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 6px #000;
+        }
+
+        .menu-subtitle {
+            font-size: 30px;
+            margin-bottom: 15px;
+        }
+
+        .menu-text {
+            font-size: 22px;
+            color: #ccc;
+        }
+
+        .menu-btn {
+            background-color: #e67e22;
+            border: 4px solid #fff;
+            border-radius: 8px;
+            margin-top: 20px;
+            padding: 16px 28px;
+            cursor: pointer;
+            font-family: 'Times New Roman', Times, serif;
+            color: #fff;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 5px 0 #a04000;
+        }
+
+        .menu-btn:hover { background-color: #d35400; }
+
+        .p-gold { color: #f1c40f; }
+
+        /* Victory Canvas Frame */
+        #victory-canvas {
+            border: 4px solid #f1c40f;
+            border-radius: 12px;
+            background: #111;
+            box-shadow: 0 0 15px rgba(241, 196, 15, 0.6);
+            margin: 10px 0;
+        }
+
+        /* Confetti Canvas */
+        #confetti-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 300;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-layout">
+    <!-- LEFT SIDEBAR: Subject Pronouns -->
+    <div class="sidebar">
+        <h2>Subject Pronouns</h2>
+        <ul>
+            <li>I</li>
+            <li>You</li>
+            <li>He</li>
+            <li>She</li>
+            <li>It</li>
+            <li>We</li>
+            <li>They</li>
+        </ul>
+    </div>
+
+    <!-- MAIN GAME CONTAINER -->
+    <div id="game-container">
+        <canvas id="confetti-canvas"></canvas>
+
+        <!-- HUD -->
+        <div id="hud">
+            <div id="world-title">WORLD 1-1</div>
+            <div id="lives">GRADE 2 STUDENTS x3</div>
+            <div id="hearts">❤️❤️❤️❤️❤️</div>
+        </div>
+
+        <!-- EXPLANATION MODAL -->
+        <div id="explanation-modal">
+            <div id="explanation-box">
+                <h2 id="explanation-title">Not Quite!</h2>
+                <p id="explanation-text"></p>
+                <button class="menu-btn" style="margin-top:0; padding:10px 20px; font-size:20px;" onclick="closeExplanation()">Try Again 🔄</button>
+            </div>
+        </div>
+
+        <!-- LEVEL UP CELEBRATION MODAL -->
+        <div id="level-up-modal">
+            <div id="level-up-box">
+                <h2 style="color:#f1c40f; font-size:32px; margin-top:0;">🌟 WORLD CLEAR! 🌟</h2>
+                <p id="level-up-text"></p>
+                <button class="menu-btn" style="margin-top:0; padding:12px 24px; font-size:22px; background-color:#2ecc71; box-shadow:0 5px 0 #27ae60;" onclick="closeLevelUp()">Onward to Next World! 🚀</button>
+            </div>
+        </div>
+
+        <!-- START SCREEN -->
+        <div id="start-screen" class="screen active">
+            <h1 class="menu-title" style="color:#e74c3c;">PRONOUN KINGDOM</h1>
+            <h3 class="menu-subtitle p-gold">Adventure</h3>
+            <p class="menu-text">A Grade 2 Quest!</p>
+            <button class="menu-btn" onclick="startGame()">START GAME 🍄</button>
+        </div>
+
+        <!-- LEVEL 1 SCREEN -->
+        <div id="level-screen-1" class="screen">
+            <div class="game-bg"></div>
+            <div class="foreground">
+                <div class="question-img-frame">
+                    <div id="q-icon-1" class="pixel-emoji">🐶</div>
+                </div>
+                <div id="question-box-1" class="q-box-container">
+                    <p id="question-text-1" style="margin:0;"></p>
+                </div>
+                <div id="options-container-1" class="options-grid"></div>
+            </div>
+        </div>
+
+        <!-- LEVEL 2 SCREEN -->
+        <div id="level-screen-2" class="screen">
+            <div class="game-bg"></div>
+            <div class="foreground">
+                <div class="question-img-frame">
+                    <div id="q-icon-2" class="pixel-emoji">✋</div>
+                </div>
+                <div id="question-box-2" class="q-box-container">
+                    <p id="question-text-2" style="margin:0;"></p>
+                </div>
+                <div id="options-container-2" class="options-grid"></div>
+            </div>
+        </div>
+
+        <!-- LEVEL 3 SCREEN -->
+        <div id="level-screen-3" class="screen">
+            <div class="game-bg"></div>
+            <div class="foreground">
+                <div id="boss-battle-container">
+                    <div id="boss-ui">
+                        <div id="boss-name">KING BOWSER</div>
+                        <div id="boss-hp-bar">HP: [█████]</div>
+                    </div>
+                </div>
+                <div class="question-img-frame">
+                    <div id="q-icon-3" class="pixel-emoji">👑</div>
+                </div>
+                <div id="question-box-3" class="q-box-container">
+                    <p id="question-text-3" style="margin:0;"></p>
+                </div>
+                <div id="options-container-3" class="options-grid"></div>
+            </div>
+        </div>
+
+        <!-- GAME OVER SCREEN -->
+        <div id="gameover-screen" class="screen">
+            <h1 class="menu-title" style="color:red;">GAME OVER</h1>
+            <p class="menu-text">You ran out of Hearts!</p>
+            <button class="menu-btn" onclick="resetGame()">RETRY QUEST 🔄</button>
+        </div>
+
+        <!-- WIN SCREEN -->
+        <div id="win-screen" class="screen">
+            <h1 class="menu-title p-gold" style="margin-bottom: 5px;">VICTORY! 🎉</h1>
+            <canvas id="victory-canvas" width="360" height="180"></canvas>
+            <p class="menu-text" style="line-height: 1.3; font-size: 20px; margin: 5px 0;">You defeated King Bowser and saved the Pronoun Kingdom!</p>
+            <button class="menu-btn" onclick="resetGame()">PLAY AGAIN 👑</button>
+        </div>
+    </div>
+
+    <!-- RIGHT SIDEBAR: Object Pronouns -->
+    <div class="sidebar">
+        <h2>Object Pronouns</h2>
+        <ul>
+            <li>me</li>
+            <li>you</li>
+            <li>him</li>
+            <li>her</li>
+            <li>it</li>
+            <li>us</li>
+            <li>them</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    // --- AUDIO SYNTHESIZER ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(type) {
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+
+        if (type === 'correct') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(987.77, now);
+            osc.frequency.setValueAtTime(1318.51, now + 0.08);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+            osc.start(now);
+            osc.stop(now + 0.35);
+        } else if (type === 'wrong') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.linearRampToValueAtTime(60, now + 0.25);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+            osc.start(now);
+            osc.stop(now + 0.25);
+        } else if (type === 'levelup') {
+            const notes = [440, 554.37, 659.25, 880];
+            notes.forEach((freq, i) => {
+                const noteOsc = audioCtx.createOscillator();
+                const noteGain = audioCtx.createGain();
+                noteOsc.connect(noteGain);
+                noteGain.connect(audioCtx.destination);
+                noteOsc.type = 'triangle';
+                noteOsc.frequency.value = freq;
+                noteGain.gain.setValueAtTime(0.2, now + i * 0.09);
+                noteGain.gain.exponentialRampToValueAtTime(0.01, now + (i * 0.09) + 0.18);
+                noteOsc.start(now + i * 0.09);
+                noteOsc.stop(now + (i * 0.09) + 0.18);
+            });
+        } else if (type === 'win') {
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, i) => {
+                const noteOsc = audioCtx.createOscillator();
+                const noteGain = audioCtx.createGain();
+                noteOsc.connect(noteGain);
+                noteGain.connect(audioCtx.destination);
+                noteOsc.type = 'square';
+                noteOsc.frequency.value = freq;
+                noteGain.gain.setValueAtTime(0.15, now + i * 0.12);
+                noteGain.gain.exponentialRampToValueAtTime(0.01, now + (i * 0.12) + 0.2);
+                noteOsc.start(now + i * 0.12);
+                noteOsc.stop(now + (i * 0.12) + 0.2);
+            });
+        }
+    }
+
+    // --- CONFETTI & PARTICLES SYSTEM ---
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimationId = null;
+
+    function resizeCanvas() {
+        confettiCanvas.width = document.getElementById('game-container').clientWidth;
+        confettiCanvas.height = document.getElementById('game-container').clientHeight;
+    }
+    resizeCanvas();
+
+    function triggerConfetti() {
+        confettiParticles = [];
+        const colors = ['#f1c40f', '#e74c3c', '#2ecc71', '#3498db', '#e67e22', '#9b59b6'];
+        for (let i = 0; i < 90; i++) {
+            confettiParticles.push({
+                x: Math.random() * confettiCanvas.width,
+                y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+                size: Math.random() * 8 + 6,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                speedY: Math.random() * 3 + 2,
+                speedX: (Math.random() - 0.5) * 2,
+                rotation: Math.random() * 360,
+                rotSpeed: (Math.random() - 0.5) * 10
+            });
+        }
+        if (confettiAnimationId) cancelAnimationFrame(confettiAnimationId);
+        animateConfetti();
+    }
+
+    function animateConfetti() {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        let active = false;
+
+        confettiParticles.forEach(p => {
+            p.y += p.speedY;
+            p.x += p.speedX;
+            p.rotation += p.rotSpeed;
+
+            if (p.y < confettiCanvas.height) active = true;
+
+            confettiCtx.save();
+            confettiCtx.translate(p.x, p.y);
+            confettiCtx.rotate((p.rotation * Math.PI) / 180);
+            confettiCtx.fillStyle = p.color;
+            confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+            confettiCtx.restore();
+        });
+
+        if (active) {
+            confettiAnimationId = requestAnimationFrame(animateConfetti);
+        } else {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+    }
+
+    // --- DRAW VICTORY CELEBRATION IMAGE ---
+    function drawVictoryImage() {
+        const vCanvas = document.getElementById('victory-canvas');
+        const ctx = vCanvas.getContext('2d');
+        ctx.clearRect(0, 0, vCanvas.width, vCanvas.height);
+
+        // Radial Sunburst Background
+        const cx = vCanvas.width / 2;
+        const cy = vCanvas.height / 2;
+        ctx.fillStyle = '#1c1c3c';
+        ctx.fillRect(0, 0, vCanvas.width, vCanvas.height);
+
+        for (let i = 0; i < 12; i++) {
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, 250, (i * 30 * Math.PI) / 180, ((i * 30 + 15) * Math.PI) / 180);
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(241, 196, 15, 0.2)' : 'transparent';
+            ctx.fill();
+        }
+
+        // Draw Golden Trophy
+        ctx.fillStyle = '#f1c40f';
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 3;
+
+        // Cup Top
+        ctx.beginPath();
+        ctx.moveTo(cx - 40, cy - 35);
+        ctx.lineTo(cx + 40, cy - 35);
+        ctx.lineTo(cx + 30, cy + 15);
+        ctx.lineTo(cx - 30, cy + 15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Handles
+        ctx.beginPath();
+        ctx.arc(cx - 38, cy - 10, 15, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx + 38, cy - 10, 15, Math.PI * 1.5, Math.PI * 0.5);
+        ctx.stroke();
+
+        // Stem & Base
+        ctx.fillRect(cx - 8, cy + 15, 16, 20);
+        ctx.fillRect(cx - 35, cy + 35, 70, 15);
+        ctx.strokeRect(cx - 35, cy + 35, 70, 15);
+
+        // Star on Trophy
+        ctx.fillStyle = '#fff';
+        ctx.font = '24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('★', cx, cy - 10);
+
+        // Festive Emojis & Sparkles around
+        ctx.font = '28px sans-serif';
+        ctx.fillText('👑', cx - 90, cy - 25);
+        ctx.fillText('🍄', cx + 90, cy - 25);
+        ctx.fillText('⭐', cx - 110, cy + 25);
+        ctx.fillText('✨', cx + 110, cy + 25);
+        ctx.fillText('🎈', cx - 50, cy - 55);
+        ctx.fillText('🎈', cx + 50, cy - 55);
+    }
+
+    // --- GAME DATA ---
+    const gameData = [
+        // Level 1: Subject Pronouns ONLY
+        {
+            level: 1,
+            questions: [
+                { q: "<u>The dog</u> barks at the mailman.", options: ["It", "He", "She", "They"], answer: 0, icon: "🐶", explain: "'The dog' is an animal doing the action, so we replace it with the Subject Pronoun 'It'." },
+                { q: "<u>Maya and Tim</u> love playing soccer.", options: ["We", "They", "He", "She"], answer: 1, icon: "⚽", explain: "'Maya and Tim' are more than one person doing the action, so we use 'They'." },
+                { q: "<u>The teacher</u> wrote on the board.", options: ["She", "It", "They", "We"], answer: 0, icon: "👩‍🏫", explain: "The teacher is doing the writing (subject step), so we use 'She'." },
+                { q: "<u>My brother</u> built a big toy tower.", options: ["He", "She", "They", "It"], answer: 0, icon: "🧱", explain: "'My brother' is a boy doing the action, so we replace him with 'He'." },
+                { q: "<u>The birds</u> sang sweet songs.", options: ["We", "It", "They", "He"], answer: 2, icon: "🐦", explain: "'The birds' are plural subjects, so we use 'They'." }
+            ]
+        },
+        // Level 2: Object Pronouns ONLY
+        {
+            level: 2,
+            questions: [
+                { q: "Sam gave a high-five to <u>Jake</u>.", options: ["me", "him", "her", "them"], answer: 1, icon: "✋", explain: "Jake receives the high-five (object step), so we use the Object Pronoun 'him'." },
+                { q: "Mom baked delicious cookies for <u>my sister and me</u>.", options: ["us", "them", "her", "him"], answer: 0, icon: "🍪", explain: "'My sister and me' receive the cookies, so we use 'us'." },
+                { q: "The cat chased <u>the mice</u> across the room.", options: ["us", "it", "him", "them"], answer: 3, icon: "🐱", explain: "'The mice' receive the action of being chased, so we use 'them'." },
+                { q: "Dad took <u>my sister</u> to the bookstore.", options: ["her", "me", "him", "us"], answer: 0, icon: "📚", explain: "'My sister' receives the action, so we use the Object Pronoun 'her'." },
+                { q: "The teacher smiled and handed the award to <u>me</u>.", options: ["him", "me", "us", "her"], answer: 1, icon: "🏆", explain: "'me' receives the award after the action word (handed to), so 'me' is the correct Object Pronoun!" }
+            ]
+        },
+        // Level 3: Bowser Battle - Mixed Single Blank
+        {
+            level: 3,
+            questions: [
+                { q: "These books belong to <u>Sam</u>.", options: ["He", "They", "us", "him"], answer: 3, icon: "📚", explain: "'Sam' comes after 'belong to', so we need an Object Pronoun ('him')." },
+                { q: "<u>The children</u> played at the park.", options: ["them", "They", "us", "him"], answer: 1, icon: "🛝", explain: "'The children' are doing the action before the verb, so we need a Subject Pronoun ('They')." },
+                { q: "The dentist checked <u>Sarah</u>.", options: ["she", "her", "I", "They"], answer: 1, icon: "🦷", explain: "'Sarah' receives the checkup after the verb, so we need an Object Pronoun ('her')." },
+                { q: "The principal gave extra playground time to <u>my class and me</u>.", options: ["we", "They", "us", "She"], answer: 2, icon: "🏃", explain: "'My class and me' receive the extra time, so we need the Object Pronoun ('us')." },
+                { q: "<u>My brother and I</u> painted a picture.", options: ["We", "us", "them", "him"], answer: 0, icon: "🎨", explain: "'My brother and I' are doing the painting together before the verb, so we use the Subject Pronoun ('We')." }
+            ]
+        }
+    ];
+
+    // --- GAME STATE ---
+    let currentLevelIndex = 0;
+    let currentQuestionIndex = 0;
+    let playerHearts = 5;
+    let playerLives = 3;
+    let bossHP = 5;
+    let pendingNextLevelId = null;
+
+    const screens = {
+        start: document.getElementById('start-screen'),
+        level1: document.getElementById('level-screen-1'),
+        level2: document.getElementById('level-screen-2'),
+        level3: document.getElementById('level-screen-3'),
+        gameover: document.getElementById('gameover-screen'),
+        win: document.getElementById('win-screen')
+    };
+    const hud = {
+        hearts: document.getElementById('hearts'),
+        lives: document.getElementById('lives'),
+        title: document.getElementById('world-title')
+    };
+
+    function showScreen(screenId) {
+        Object.values(screens).forEach(s => s.classList.remove('active'));
+        screens[screenId].classList.add('active');
+    }
+
+    function updateHUD() {
+        hud.hearts.textContent = "❤️".repeat(playerHearts) + "🖤".repeat(5 - playerHearts);
+        hud.lives.textContent = `GRADE 2 STUDENTS x${playerLives}`;
+        const currentData = gameData[currentLevelIndex];
+        if (currentData) {
+            hud.title.textContent = `WORLD ${currentData.level}-${currentQuestionIndex + 1}`;
+        }
+    }
+
+    function updateBossHP() {
+        const bossHPBar = document.getElementById('boss-hp-bar');
+        const filled = "█".repeat(bossHP);
+        const empty = "░".repeat(5 - bossHP);
+        bossHPBar.textContent = `HP: [${filled}${empty}]`;
+    }
+
+    function startGame() {
+        resetState();
+        showScreen('level1');
+        loadQuestion();
+    }
+
+    function resetState() {
+        currentLevelIndex = 0;
+        currentQuestionIndex = 0;
+        playerHearts = 5;
+        playerLives = 3;
+        bossHP = 5;
+        updateHUD();
+    }
+
+    function resetGame() {
+        showScreen('start');
+    }
+
+    function loadQuestion() {
+        const currentData = gameData[currentLevelIndex];
+        const levelNum = currentData.level;
+
+        const qTextEl = document.getElementById(`question-text-${levelNum}`);
+        const optionsEl = document.getElementById(`options-container-${levelNum}`);
+        const iconEl = document.getElementById(`q-icon-${levelNum}`);
+
+        const currentQuestion = currentData.questions[currentQuestionIndex];
+
+        // Set Icon & Text
+        iconEl.textContent = currentQuestion.icon;
+        qTextEl.innerHTML = currentQuestion.q;
+
+        // Render option buttons
+        optionsEl.innerHTML = '';
+        currentQuestion.options.forEach((option, index) => {
+            const button = document.createElement('button');
+            button.className = 'option-btn';
+            button.textContent = `${String.fromCharCode(65 + index)}) ${option}`;
+            button.onclick = () => checkAnswer(index);
+            optionsEl.appendChild(button);
+        });
+
+        if (levelNum === 3) {
+            document.getElementById('boss-battle-container').style.display = 'flex';
+            updateBossHP();
+        }
+
+        updateHUD();
+    }
+
+    function showExplanation(text) {
+        document.getElementById('explanation-text').textContent = text;
+        document.getElementById('explanation-modal').style.display = 'flex';
+    }
+
+    function closeExplanation() {
+        document.getElementById('explanation-modal').style.display = 'none';
+        if (playerHearts <= 0) {
+            playerLives--;
+            if (playerLives <= 0) {
+                showScreen('gameover');
+            } else {
+                playerHearts = 5;
+                loadQuestion();
+            }
+        }
+    }
+
+    function showLevelUpCelebration(nextLevelNum) {
+        playSound('levelup');
+        triggerConfetti();
+        const textEl = document.getElementById('level-up-text');
+        textEl.textContent = `Great job! You completed World ${nextLevelNum - 1}! Get ready for World ${nextLevelNum}!`;
+        document.getElementById('level-up-modal').style.display = 'flex';
+    }
+
+    function closeLevelUp() {
+        document.getElementById('level-up-modal').style.display = 'none';
+        if (pendingNextLevelId) {
+            showScreen(pendingNextLevelId);
+            loadQuestion();
+            pendingNextLevelId = null;
+        }
+    }
+
+    function checkAnswer(selectedIndex) {
+        const currentData = gameData[currentLevelIndex];
+        const currentQuestion = currentData.questions[currentQuestionIndex];
+
+        if (selectedIndex === currentQuestion.answer) {
+            playSound('correct');
+
+            if (currentData.level === 3) {
+                bossHP--;
+                updateBossHP();
+                if (bossHP <= 0) {
+                    setTimeout(() => {
+                        playSound('win');
+                        triggerConfetti();
+                        drawVictoryImage();
+                        showScreen('win');
+                    }, 400);
+                    return;
+                }
+            }
+
+            advanceGame();
+        } else {
+            playSound('wrong');
+            playerHearts--;
+            updateHUD();
+            showExplanation(currentQuestion.explain);
+        }
+    }
+
+    function advanceGame() {
+        const currentData = gameData[currentLevelIndex];
+        currentQuestionIndex++;
+
+        if (currentQuestionIndex < currentData.questions.length) {
+            loadQuestion();
+        } else {
+            currentLevelIndex++;
+            currentQuestionIndex = 0;
+
+            if (currentLevelIndex < gameData.length) {
+                const nextLevelNum = gameData[currentLevelIndex].level;
+                pendingNextLevelId = `level${nextLevelNum}`;
+                showLevelUpCelebration(nextLevelNum);
+            } else {
+                playSound('win');
+                triggerConfetti();
+                drawVictoryImage();
+                showScreen('win');
+            }
+        }
+    }
+</script>
+
+</body>
+</html>
